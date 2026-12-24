@@ -4,18 +4,48 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "kaggle-solutions-skills"
 SCENARIOS = ("otto", "birdclef-2024", "rogii", "amex", "m5")
+HARNESS_PACKAGES = {"@deepseek-ai/dsh-tools": "0.2.0-rc.2", "@deepseek-ai/cordis": "4.0.4"}
+
+
+def observe_harness_versions(*, opener=urlopen):
+    """Observe registry tags; this is not a compatibility test or an upgrade."""
+    observations = []
+    for package, tested in HARNESS_PACKAGES.items():
+        item = {"package": package, "tested": tested, "status": "unknown", "dist_tags": {}}
+        url = "https://registry.npmjs.org/-/package/" + package.replace("/", "%2f") + "/dist-tags"
+        try:
+            with opener(Request(url, headers={"Accept": "application/json"}), timeout=15) as response:
+                tags = json.loads(response.read(65537).decode("utf-8"))
+            if not isinstance(tags, dict) or not all(
+                isinstance(k, str) and isinstance(v, str)
+                and re.fullmatch(r"[A-Za-z0-9._-]{1,64}", k)
+                and re.fullmatch(r"[0-9A-Za-z.+-]{1,128}", v)
+                for k, v in tags.items()
+            ):
+                raise ValueError("invalid dist-tags")
+            item["dist_tags"] = tags
+            if tags.get("latest"):
+                item["status"] = "same" if tags["latest"] == tested else "different"
+        except (OSError, HTTPError, URLError, HTTPException, ValueError, UnicodeError, RecursionError):
+            pass
+        observations.append(item)
+    return observations
 
 
 def run_check(name, command, *, runner=subprocess.run, timeout=600):
@@ -38,7 +68,7 @@ def run_check(name, command, *, runner=subprocess.run, timeout=600):
     return record
 
 
-def maintenance(*, run=run_check):
+def maintenance(*, run=run_check, observe=observe_harness_versions):
     npm = shutil.which("npm") or "npm"
     checks = [
         run("project-integrity", [sys.executable, "scripts/project.py", "check"]),
@@ -63,7 +93,8 @@ def maintenance(*, run=run_check):
     return {"schema_version": 1, "completed_at": datetime.now(timezone.utc).isoformat(),
             "ok": all(check["ok"] for check in checks), "checks": checks,
             "scope": "Deterministic integrity and research-plan smoke checks; no LLM, training or Kaggle submission.",
-            "upstream_review": "Separate Review upstream archive workflow creates a PR only for new commits."}
+            "upstream_review": "Separate Review upstream archive workflow creates a PR only for new commits.",
+            "harness_versions": observe()}
 
 
 def render_summary(report):
@@ -72,6 +103,13 @@ def render_summary(report):
     for check in report["checks"]:
         state = "passed" if check["ok"] else ("blocked (plan failed)" if check.get("skipped") else "failed")
         lines.append("| " + check["name"] + " | " + state + " |")
+    if "harness_versions" in report:
+        lines.extend(["", "### Harness registry observations", "",
+                      "Registry tags are informational, not compatibility tests; latest may omit prereleases.", "",
+                      "| Package | Tested | Registry tags | Compared with latest |", "|---|---|---|---|"])
+        for item in report["harness_versions"]:
+            tags = ", ".join(f"{key}: {value}" for key, value in sorted(item["dist_tags"].items())) or "unknown"
+            lines.append(f"| {item['package']} | {item['tested']} | {tags} | {item['status']} |")
     lines.extend(["", report["upstream_review"], "", "Full command output is available in the Actions log.", ""])
     return "\n".join(lines)
 
