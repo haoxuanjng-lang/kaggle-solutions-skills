@@ -26,8 +26,8 @@ HARNESS_PACKAGES = {"@deepseek-ai/dsh-tools": "0.2.0-rc.2", "@deepseek-ai/cordis
 def observe_harness_versions(*, opener=urlopen):
     """Observe registry tags; this is not a compatibility test or an upgrade."""
     observations = []
-    for package, tested in HARNESS_PACKAGES.items():
-        item = {"package": package, "tested": tested, "status": "unknown", "dist_tags": {}}
+    for package, pinned in HARNESS_PACKAGES.items():
+        item = {"package": package, "pinned": pinned, "status": "unknown", "dist_tags": {}}
         url = "https://registry.npmjs.org/-/package/" + package.replace("/", "%2f") + "/dist-tags"
         try:
             with opener(Request(url, headers={"Accept": "application/json"}), timeout=15) as response:
@@ -41,7 +41,7 @@ def observe_harness_versions(*, opener=urlopen):
                 raise ValueError("invalid dist-tags")
             item["dist_tags"] = tags
             if tags.get("latest"):
-                item["status"] = "same" if tags["latest"] == tested else "different"
+                item["status"] = "same" if tags["latest"] == pinned else "different"
         except (OSError, HTTPError, URLError, HTTPException, ValueError, UnicodeError, RecursionError):
             pass
         observations.append(item)
@@ -106,10 +106,10 @@ def render_summary(report):
     if "harness_versions" in report:
         lines.extend(["", "### Harness registry observations", "",
                       "Registry tags are informational, not compatibility tests; latest may omit prereleases.", "",
-                      "| Package | Tested | Registry tags | Compared with latest |", "|---|---|---|---|"])
+                      "| Package | Pinned | Registry tags | Compared with latest |", "|---|---|---|---|"])
         for item in report["harness_versions"]:
             tags = ", ".join(f"{key}: {value}" for key, value in sorted(item["dist_tags"].items())) or "unknown"
-            lines.append(f"| {item['package']} | {item['tested']} | {tags} | {item['status']} |")
+            lines.append(f"| {item['package']} | {item['pinned']} | {tags} | {item['status']} |")
     lines.extend(["", report["upstream_review"], "", "Full command output is available in the Actions log.", ""])
     return "\n".join(lines)
 

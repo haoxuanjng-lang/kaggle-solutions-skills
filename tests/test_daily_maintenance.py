@@ -56,6 +56,10 @@ class DailyMaintenance(unittest.TestCase):
         self.assertEqual([item["status"] for item in observed], ["same", "different"])
         self.assertEqual(observed[0]["dist_tags"]["next"], "0.2.1-alpha.1")
 
+        report = daily.maintenance(run=lambda name, command: dict(name=name, ok=True), observe=lambda: observed)
+        self.assertEqual(report['harness_versions'][0]['pinned'], '0.2.0-rc.2')
+        self.assertIn('| Package | Pinned |', daily.render_summary(report))
+
     def test_registry_failure_and_malformed_metadata_are_unknown(self):
         def failure(request, timeout):
             raise OSError("private network details")
@@ -77,7 +81,7 @@ class DailyMaintenance(unittest.TestCase):
         nested = daily.observe_harness_versions(opener=lambda request, timeout: io.BytesIO(deep_json))
         self.assertTrue(all(item["status"] == "unknown" for item in nested))
 
-    def test_tested_registry_versions_match_both_runtime_workflows(self):
+    def test_pinned_registry_versions_match_both_runtime_workflows(self):
         for workflow in ("daily-maintenance.yml", "ci.yml"):
             content = (ROOT / ".github/workflows" / workflow).read_text(encoding="utf-8")
             for package, version in daily.HARNESS_PACKAGES.items():
