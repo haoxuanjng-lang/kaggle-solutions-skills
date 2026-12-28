@@ -1,11 +1,13 @@
 {
   "added": [
-    "kaggriculture",
-    "playground-series-s6e10",
-    "rsna-knee-abnormality-detection"
+    "arc-prize-2026-arc-agi-2",
+    "arc-prize-2026-arc-agi-3",
+    "arc-prize-2026-paper-track",
+    "gemma-4-developer-agent-paper",
+    "playground-series-s6e11"
   ],
   "changed": [],
-  "current_commit": "2eaf7bbe9e541c1b127b860f0b27403c15d98771",
-  "previous_commit": "dc9a449d84841cb9d03c110a4db16192c243d907",
+  "current_commit": "70b77dd56ae2a72a49f3bae7037b21ca41b962b6",
+  "previous_commit": "2eaf7bbe9e541c1b127b860f0b27403c15d98771",
   "removed": []
 }
