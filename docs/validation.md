@@ -1,5 +1,11 @@
 # Verification records
 
+## v0.2.3 — Harness registry observation (local, 2026-12-24)
+
+The daily maintenance smoke run passed integrity, Python and npm checks, package dry-run, and plan generation/validation for all five historical scenarios. It did not dispatch agents or run competitions. The npm suite separately passed all 10 tests with the pinned official `@deepseek-ai/dsh-tools@0.2.0-rc.2` and `@deepseek-ai/cordis@4.0.4` runtimes. Seven maintenance tests passed after independent review of error handling.
+
+A read-only registry query returned `dsh-tools` tags `latest=0.0.1-rc.1`, `next=0.3.0-rc.5`, `alpha=0.4.0-alpha.1`, and `cordis` tags `latest=4.2.1`, `next=4.2.2-alpha.3`. Tags are observations, not version ordering or compatibility evidence. Cloud CI and publication of v0.2.3 remain unverified.
+
 ## Daily official Harness runtime coverage — 2026-11-01
 
 - The latest observed scheduled [daily run](https://github.com/haoxuanjng-lang/kaggle-solutions-skills/actions/runs/41178008930)

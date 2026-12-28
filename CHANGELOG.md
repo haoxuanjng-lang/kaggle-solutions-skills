@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3 — 2026-12-24
+
+- Report official Harness npm distribution tags in daily maintenance without changing the pinned compatibility test or claiming compatibility.
+
 ## 0.2.2 — 2026-10-07
 
 - Normalize source-text line endings for stable content hashes while preserving the exact adapter-returned cache bytes.

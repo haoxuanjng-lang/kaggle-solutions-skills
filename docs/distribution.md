@@ -13,7 +13,7 @@ GitHub Packages, not npmjs.org:
 Node.js 20+ installs the package; Python 3.10+ runs the research scripts.
 
 ```sh
-npx --yes --package=https://github.com/haoxuanjng-lang/kaggle-solutions-skills/releases/download/v0.2.2/haoxuanjng-lang-kaggle-solutions-skills-0.2.2.tgz kaggle-solutions-skills install
+npx --yes --package=https://github.com/haoxuanjng-lang/kaggle-solutions-skills/releases/download/v0.2.3/haoxuanjng-lang-kaggle-solutions-skills-0.2.3.tgz kaggle-solutions-skills install
 ```
 
 Use `--destination <skill-folder>` for another location. An existing destination
@@ -35,7 +35,7 @@ Follow the [official authentication instructions](https://docs.github.com/en/pac
 After login:
 
 ```sh
-npx --yes --registry=https://npm.pkg.github.com @haoxuanjng-lang/kaggle-solutions-skills@0.2.2 install
+npx --yes --registry=https://npm.pkg.github.com @haoxuanjng-lang/kaggle-solutions-skills@0.2.3 install
 ```
 
 The public Release command above avoids this registry requirement.
