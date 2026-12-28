@@ -1,10 +1,25 @@
 # Verification records
 
+## v0.2.3 release verification — 2026-12-28
+
+[Main CI](https://github.com/haoxuanjng-lang/kaggle-solutions-skills/actions/runs/52265283625) and
+[publication](https://github.com/haoxuanjng-lang/kaggle-solutions-skills/actions/runs/52265444855) succeeded at `3e11be8`.
+The [package page](https://github.com/users/haoxuanjng-lang/packages/npm/package/kaggle-solutions-skills)
+showed 0.2.3 without authentication. The [Release](https://github.com/haoxuanjng-lang/kaggle-solutions-skills/releases/tag/v0.2.3)
+tarball matched SHA256SUMS.txt (`9c4d838063aaf885056d75d263a5c1a6fe2bb58a02b51bc046796010b86c3d31`).
+The documented npx URL installed 22 files into an isolated Windows directory.
+The installed validator counted 724 competitions, 4,824 link records, 21 sources and 21 cards.
+
+Local daily checks passed with the pinned runtime, including registration, dispatch and disposal.
+The registry reported latest tags of dsh-tools 0.4.0-rc.1 and cordis 4.3.0.
+Compatibility with those tags remains unknown. All five historical scenarios passed plan
+generation and validation only. No research agents or competition jobs ran in those checks.
+
 ## v0.2.3 — Harness registry observation (local, 2026-12-24)
 
 The daily maintenance smoke run passed integrity, Python and npm checks, package dry-run, and plan generation/validation for all five historical scenarios. It did not dispatch agents or run competitions. The npm suite separately passed all 10 tests with the pinned official `@deepseek-ai/dsh-tools@0.2.0-rc.2` and `@deepseek-ai/cordis@4.0.4` runtimes. Seven maintenance tests passed after independent review of error handling.
 
-A read-only registry query returned `dsh-tools` tags `latest=0.0.1-rc.1`, `next=0.3.0-rc.5`, `alpha=0.4.0-alpha.1`, and `cordis` tags `latest=4.2.1`, `next=4.2.2-alpha.3`. Tags are observations, not version ordering or compatibility evidence. Cloud CI and publication of v0.2.3 remain unverified.
+A read-only registry query returned `dsh-tools` tags `latest=0.0.1-rc.1`, `next=0.3.0-rc.5`, `alpha=0.4.0-alpha.1`, and `cordis` tags `latest=4.2.1`, `next=4.2.2-alpha.3`. Tags are observations, not version ordering or compatibility evidence.
 
 ## Daily official Harness runtime coverage — 2026-11-01
 
