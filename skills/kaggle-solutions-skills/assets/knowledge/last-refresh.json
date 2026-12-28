@@ -1,11 +1,15 @@
 {
   "added": [
-    "kaggriculture",
-    "playground-series-s6e10",
-    "rsna-knee-abnormality-detection"
+    "arc-prize-2026-arc-agi-2",
+    "arc-prize-2026-arc-agi-3",
+    "arc-prize-2026-paper-track",
+    "gemma-4-developer-agent-paper",
+    "playground-series-s6e11"
   ],
-  "changed": [],
-  "current_commit": "2eaf7bbe9e541c1b127b860f0b27403c15d98771",
-  "previous_commit": "dc9a449d84841cb9d03c110a4db16192c243d907",
+  "changed": [
+    "pokemon-tcg-ai-battle-challenge-strategy"
+  ],
+  "current_commit": "32fd5cba5ea3e17802c56fd080f2b273b68f35c9",
+  "previous_commit": "2eaf7bbe9e541c1b127b860f0b27403c15d98771",
   "removed": []
 }
