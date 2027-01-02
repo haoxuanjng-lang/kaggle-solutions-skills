@@ -23,7 +23,7 @@ class DailyMaintenance(unittest.TestCase):
             calls.append((name, command))
             return {"name": name, "ok": name not in ("python-behavior", "scenario-plan:rogii"), "returncode": 1}
 
-        report = daily.maintenance(run=run, observe=lambda: [])
+        report = daily.maintenance(run=run, observe=lambda: [], retrieve=lambda: [])
         self.assertFalse(report["ok"])
         self.assertIn("npm-installer", [name for name, _ in calls])
         self.assertIn("scenario-validate:m5", [name for name, _ in calls])
@@ -56,9 +56,50 @@ class DailyMaintenance(unittest.TestCase):
         self.assertEqual([item["status"] for item in observed], ["same", "different"])
         self.assertEqual(observed[0]["dist_tags"]["next"], "0.2.1-alpha.1")
 
-        report = daily.maintenance(run=lambda name, command: dict(name=name, ok=True), observe=lambda: observed)
+        report = daily.maintenance(run=lambda name, command: dict(name=name, ok=True),
+                                   observe=lambda: observed, retrieve=lambda: [])
         self.assertEqual(report['harness_versions'][0]['pinned'], '0.2.0-rc.2')
         self.assertIn('| Package | Pinned |', daily.render_summary(report))
+
+    def test_retrieval_distinguishes_known_target_misses_from_failed_searches(self):
+        scenarios = json.loads((daily.SKILL / "assets/scenarios.json").read_text(encoding="utf-8"))
+        calls = iter(scenarios)
+
+        def search(command, **kwargs):
+            scenario = next(calls)
+            self.assertEqual(command[2:], ["search", scenario["research_question"], "--limit", "5", "--json"])
+            if scenario["id"] == "rogii":
+                raise subprocess.TimeoutExpired(command, 30, output="private")
+            results = [{"slug": "other"}] * 4
+            if scenario["id"] != "amex":
+                results.append({"slug": scenario["competition"]})
+            output = json.dumps({"archive": {"upstream_commit": "abc"}, "results": results})
+            return subprocess.CompletedProcess(command, 0, output)
+
+        items = daily.observe_retrieval(runner=search)
+        report = daily.maintenance(run=lambda name, command: dict(name=name, ok=True),
+                                   observe=lambda: [], retrieve=lambda: items)
+        self.assertTrue(report["ok"])
+        self.assertNotIn("private", json.dumps(report))
+        self.assertEqual(items[-1]["upstream_commit"], "abc")
+        summary = daily.render_summary(report)
+        self.assertIn("| rogii | unknown |", summary)
+        self.assertIn("| amex | miss |", summary)
+        self.assertIn("| m5 | 5 |", summary)
+
+    def test_broken_catalog_or_search_output_keeps_retrieval_unknown(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "scenarios.json"
+            for content in (None, "{", '[{"id":"otto"}]'):
+                if content:
+                    path.write_text(content, encoding="utf-8")
+                items = daily.observe_retrieval(catalog=path, runner=lambda *a, **kw: self.fail())
+                self.assertEqual([item["status"] for item in items], ["unknown"] * len(daily.SCENARIOS))
+
+        for results in ({}, [{"slug": None}]):
+            output = json.dumps({"archive": {"upstream_commit": "abc"}, "results": results})
+            items = daily.observe_retrieval(runner=lambda *a, **kw: subprocess.CompletedProcess([], 0, output))
+            self.assertTrue(all(item["status"] == "unknown" for item in items))
 
     def test_registry_failure_and_malformed_metadata_are_unknown(self):
         def failure(request, timeout):

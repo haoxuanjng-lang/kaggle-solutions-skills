@@ -16,6 +16,12 @@ GitHub 的这两个 cron 使用 UTC，配置 `0 1 * * *` 对应上海时间 09:0
 
 这些场景使用真实比赛的历史研究资料，检验任务分解与交接格式。云端维护没有调用模型、训练、下载比赛数据或提交 Kaggle，因此不声称完成了这些比赛或取得新成绩。
 
+### 历史研究问题的检索基线
+
+每日检查将 [五个场景](../skills/kaggle-solutions-skills/assets/scenarios.json) 的 `research_question` 原文交给离线 `solutions.py search`，不补比赛名或模态。每题只标注场景对应的一场相关比赛。`report.json` 的 `scenario_retrieval` 记录问题、目标、上游提交和前五个结果，摘要显示目标位置。有效查询未进前五记为 `miss`，输入缺失或查询失败记为 `unknown`。这项观察不决定维护检查的通过状态。
+
+2027-01-02 本地使用 v0.2.3 和档案 `2eaf7bbe9e54`，OTTO、BirdCLEF 2024、ROGII、AmEx 均排第一。[M5](https://www.kaggle.com/competitions/m5-forecasting-accuracy) 的问题涉及直接预测、递归预测和层级变化，M5 排第二，第一条为 `genentech-flu-forecasting`。其余结果尚未评审。场景与方法卡共享词汇，这组结果只能用于跟踪已知目标的位置变化，无法估计新问题的检索准确率。
+
 云端每日检查与变更 CI 使用相同的固定官方 Harness 运行时：`@deepseek-ai/dsh-tools@0.2.0-rc.2` 和 `@deepseek-ai/cordis@4.0.4`。工作流安装后向测试传入 `DEEPSEEK_RUNTIME_NODE_MODULES`，实际检验插件注册、调用和卸载；安装或加载失败会使运行失败。未设置该变量的本地离线检查仍明确跳过官方运行时测试，不能作为兼容性通过的证据。固定版本测试不代表兼容最新 Harness。
 
 每日报告还只读查询官方 npm registry 的 Harness 包分发标签，并与固定测试版本比较。标签不同只提示人工复核，不代表版本排序或兼容性；预发布版本可能不在 `latest` 中。网络或响应异常显示 `unknown`，不会自动升级或改变确定性检查结论。

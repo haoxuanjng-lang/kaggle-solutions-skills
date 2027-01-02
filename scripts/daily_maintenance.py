@@ -68,7 +68,43 @@ def run_check(name, command, *, runner=subprocess.run, timeout=600):
     return record
 
 
-def maintenance(*, run=run_check, observe=observe_harness_versions):
+def observe_retrieval(*, runner=subprocess.run, catalog=SKILL / "assets/scenarios.json"):
+    """Measure whether each historical question retrieves its own competition."""
+    try:
+        scenarios = {row["id"]: row for row in json.loads(catalog.read_text(encoding="utf-8"))
+                     if isinstance(row, dict) and isinstance(row.get("id"), str)}
+    except (OSError, ValueError, TypeError, RecursionError):
+        scenarios = {}
+    observations = []
+    for name in SCENARIOS:
+        scenario = scenarios.get(name, {})
+        query, target = scenario.get("research_question"), scenario.get("competition")
+        item = {"scenario": name, "status": "unknown", "rank": None}
+        observations.append(item)
+        if not all(isinstance(value, str) and value.strip() for value in (query, target)):
+            continue
+        item.update(query=query, target=target)
+        try:
+            result = runner([sys.executable, str(SKILL / "scripts/solutions.py"), "search",
+                             query, "--limit", "5", "--json"], cwd=ROOT, timeout=30,
+                            check=True, capture_output=True, encoding="utf-8",
+                            env=dict(os.environ, PYTHONUTF8="1"))
+            data = json.loads(result.stdout)
+            commit, results = data["archive"]["upstream_commit"], data["results"]
+            if not isinstance(commit, str) or not commit.strip() or not isinstance(results, list):
+                continue
+            slugs = [row["slug"] for row in results[:5]]
+            if not all(isinstance(slug, str) and slug.strip() for slug in slugs):
+                continue
+            rank = slugs.index(target) + 1 if target in slugs else None
+            item.update(upstream_commit=commit, top_five=slugs,
+                        rank=rank, status="hit" if rank else "miss")
+        except (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError, RecursionError):
+            pass
+    return observations
+
+
+def maintenance(*, run=run_check, observe=observe_harness_versions, retrieve=observe_retrieval):
     npm = shutil.which("npm") or "npm"
     checks = [
         run("project-integrity", [sys.executable, "scripts/project.py", "check"]),
@@ -94,7 +130,7 @@ def maintenance(*, run=run_check, observe=observe_harness_versions):
             "ok": all(check["ok"] for check in checks), "checks": checks,
             "scope": "Deterministic integrity and research-plan smoke checks; no LLM, training or Kaggle submission.",
             "upstream_review": "Separate Review upstream archive workflow creates a PR only for new commits.",
-            "harness_versions": observe()}
+            "harness_versions": observe(), "scenario_retrieval": retrieve()}
 
 
 def render_summary(report):
@@ -103,6 +139,13 @@ def render_summary(report):
     for check in report["checks"]:
         state = "passed" if check["ok"] else ("blocked (plan failed)" if check.get("skipped") else "failed")
         lines.append("| " + check["name"] + " | " + state + " |")
+    if report.get("scenario_retrieval"):
+        lines.extend(["", "### Historical question retrieval (informational)", "",
+                      "Position of the scenario competition in the first five search results.",
+                      "Other matches are unjudged. See report.json for queries and results.", "",
+                      "| Scenario | Position |", "|---|---|"])
+        for item in report["scenario_retrieval"]:
+            lines.append(f"| {item['scenario']} | {item['rank'] or item['status']} |")
     if "harness_versions" in report:
         lines.extend(["", "### Harness registry observations", "",
                       "Registry tags are informational, not compatibility tests; latest may omit prereleases.", "",
